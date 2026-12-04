@@ -1,0 +1,42 @@
+/*
+ * 日式簡約設計 token
+ * 胡粉（紙面）· 白鼠（底）· 墨（文字）· 藍鉄（主要操作）· 臙脂（印章／異常）· 老竹（獲利）
+ * 唯一的大膽元素：臙脂色落款印章（品牌與目前位置），其餘全部靠留白與髮絲線建立層次。
+ */
+:root {
+  --c-bg: #EEEEEA;          /* 白鼠：冷灰底，非米黃 */
+  --c-surface: #FBFBF9;     /* 胡粉：紙面 */
+  --c-surface-2: #F3F3F0;
+  --c-border: #DCDBD5;      /* 髮絲線 */
+  --c-border-strong: #B9B8B0;
+  --c-text: #26282A;        /* 墨 */
+  --c-text-2: #6B6E70;      /* 鈍色 */
+  --c-primary: #2B3A4A;     /* 藍鉄 */
+  --c-primary-2: #44576B;
+  --c-seal: #9E3D3F;        /* 臙脂 */
+  --c-profit: #557553;      /* 老竹 */
+  --c-loss: #9E3D3F;
+  --c-warn: #9A6A21;        /* 黄土 */
+  --c-info: #44576B;
+  --c-focus: #44576B;
+  --radius: 4px;
+  --radius-sm: 3px;
+  --shadow: none;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 20px; --space-5: 28px; --space-6: 44px;
+  --font: "Noto Sans TC", "Hiragino Sans", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-serif: "Noto Serif TC", "Hiragino Mincho ProN", "Songti TC", "PMingLiU", serif;
+  --font-num: var(--font);
+  --touch: 44px;
+  --nav-h: 62px;
+  --side-w: 232px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #17191B; --c-surface: #1E2124; --c-surface-2: #25292D; --c-border: #33383D; --c-border-strong: #4A5056;
+    --c-text: #E8E6E1; --c-text-2: #A3A6A8; --c-primary: #B9C6D3; --c-primary-2: #D3DCE5;
+    --c-seal: #C4605F; --c-profit: #8DB08A; --c-loss: #D88080; --c-warn: #D2A45B; --c-info: #9FB3C6; --c-focus: #B9C6D3;
+  }
+}

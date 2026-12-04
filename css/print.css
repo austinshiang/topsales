@@ -1,0 +1,8 @@
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .topbar, .sidebar, .bottomnav, .toast-host, .btn, .icon-btn, .no-print { display: none !important; }
+  .app { padding: 0 !important; }
+  .main { padding: 0 !important; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .card, .table-wrap { box-shadow: none; border-color: #999; break-inside: avoid; }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "SALES OS 新車銷售經營 ERP",
+  "short_name": "SALES OS",
+  "start_url": "./#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEEEEA",
+  "theme_color": "#EEEEEA",
+  "lang": "zh-Hant-TW",
+  "icons": [{ "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
