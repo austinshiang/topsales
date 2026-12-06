@@ -1,7 +1,9 @@
 /**
  * 車型資料匯入（Owner）：內建 LEXUS 台灣資料或上傳 JSON → 預覽差異 → 確認匯入（系統先自動備份）
  */
-import { h, mount, loading, errorState, toast, confirmDanger, newKey, busy } from '../ui.js';
+import { h, mount, loading, errorState, toast, confirmDanger, newKey, busy, downloadBlob } from '../ui.js';
+import { bytesToBase64 } from '../export.js';
+import { templateXlsx, templateCsv, readTable, rowsToDataset } from '../catalog-sheet.js';
 import { api } from '../api.js';
 import { wan } from './models.js';
 
@@ -14,6 +16,10 @@ const ACT = { NEW: ['新增', 'info'], UPDATE: ['更新', 'warn'], SAME: ['不�
 export async function render(el) {
   const out = h('div');
   const file = h('input', { type: 'file', accept: 'application/json,.json', id: 'ci-file' });
+  const sheetFile = h('input', { type: 'file', accept: '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv', id: 'ci-sheet' });
+  const brand = h('input', { type: 'text', id: 'ci-brand', value: 'LEXUS', maxlength: '40', autocomplete: 'off' });
+  const asOf = h('input', { type: 'date', id: 'ci-asof', value: new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) });
+  const sheetMsg = h('div', { role: 'status' });
   async function preview(dataset) {
     mount(out, loading('比對中…'));
     let pv;
@@ -50,6 +56,23 @@ export async function render(el) {
     if (f.size > 1024 * 1024) { toast('檔案過大（上限 1MB）', 'bad'); return; }
     try { preview(JSON.parse(await f.text())); } catch (e) { toast('不是有效的 JSON 檔', 'bad'); }
   });
+  sheetFile.addEventListener('change', async () => {
+    const f = sheetFile.files[0]; if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { toast('檔案過大（上限 2MB）', 'bad'); return; }
+    mount(sheetMsg);
+    try {
+      const rows = await readTable(f);
+      const r = rowsToDataset(rows, { brand: brand.value, as_of: asOf.value, dataset_name: brand.value.trim() + ' 車型資料（' + f.name + '）' });
+      if (!r.dataset) {
+        mount(sheetMsg, h('div', { class: 'notice bad', role: 'alert' }, h('strong', null, '檔案內容有 ' + r.errors.length + ' 個問題，請修正後重新上傳：'),
+          h('ul', null, r.errors.slice(0, 30).map((x) => h('li', null, x))), r.errors.length > 30 ? h('p', { class: 'meta' }, '還有 ' + (r.errors.length - 30) + ' 個問題未列出') : null));
+        mount(out); return;
+      }
+      if (r.warnings.length) mount(sheetMsg, h('div', { class: 'notice warn' }, r.warnings.slice(0, 5).join('；')));
+      preview(r.dataset);
+    } catch (e) { mount(sheetMsg, h('div', { class: 'notice bad', role: 'alert' }, e.message || '讀取檔案失敗')); }
+    sheetFile.value = '';
+  });
   mount(el,
     h('a', { class: 'back', href: '#/models' }, '← 車型大廳'),
     h('div', { class: 'page-head' }, h('h2', null, '車型資料匯入')),
@@ -59,5 +82,16 @@ export async function render(el) {
         try { const r = await fetch(b.file, { cache: 'no-store' }); preview(await r.json()); } catch (e) { toast('讀取內建資料失敗', 'bad'); }
       } }, '預覽'))),
       h('div', { class: 'list-item' }, h('div', { class: 'grow field' }, h('label', { for: 'ci-file' }, '或上傳車型資料檔（sales-os-catalog/v1 JSON）'), file))),
+    h('section', { style: 'margin-top:24px', 'aria-labelledby': 'ci-x-h' },
+      h('h3', { id: 'ci-x-h' }, '用 Excel 或 CSV 匯入'),
+      h('p', { class: 'meta' }, '先下載範本，每個版本填一列（車系、版本名稱、建議售價必填；其他可留白）。填好後上傳，系統會先顯示每一筆新增與調價，確認才寫入。'),
+      h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },
+        h('button', { class: 'btn', type: 'button', onclick: () => { downloadBlob('車型匯入範本.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytesToBase64(templateXlsx()), true); toast('已下載 Excel 範本', 'ok'); } }, '下載 Excel 範本'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => { downloadBlob('車型匯入範本.csv', 'text/csv;charset=utf-8', templateCsv()); toast('已下載 CSV 範本', 'ok'); } }, '下載 CSV 範本')),
+      h('div', { class: 'grid cols-2-sm', style: 'margin-top:12px' },
+        h('div', { class: 'field' }, h('label', { for: 'ci-brand' }, '品牌'), brand),
+        h('div', { class: 'field' }, h('label', { for: 'ci-asof' }, '資料整理日（售價生效日）'), asOf)),
+      h('div', { class: 'field' }, h('label', { for: 'ci-sheet' }, '上傳填好的檔案（.xlsx 或 .csv）'), sheetFile),
+      sheetMsg),
     out);
 }

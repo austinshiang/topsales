@@ -2,8 +2,8 @@
  * 首頁：系統健康（備份、稽核、通知）＋經營概況（損益、待收待付、預算、現金流、月結、商機、贈品）。
  * 全部是後端即時資料，沒有權限的區塊不顯示；預估與已確認分開標示。
  */
-import { h, mount, icon, loading, errorState, badgeForState, fmtDateTime } from '../ui.js';
-import { api } from '../api.js';
+import { h, mount, icon, loading, errorState, badgeForState, fmtDateTime, toast, busy, newKey } from '../ui.js';
+import { api, apiBatch } from '../api.js';
 import { catalogList, carVisual } from '../car-visual.js';
 
 export const title = '首頁';
@@ -82,6 +82,14 @@ function businessSection(b, can, opts) {
 
 export async function render(el, { state, can }) {
   mount(el, loading());
+  // 首頁需要的資料一次請求取回（原本是 6 次連續往返）；結果同時進入 api 快取，下面各段照原本寫法取用即可立即命中
+  {
+    const t = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), ym = t.slice(0, 7);
+    const pre = [{ action: 'dashboard.summary' }, { action: 'calendar.agenda', payload: { from: t, to: t } }, { action: 'dashboard.business', payload: { period: ym, range: 'MONTH' } }, { action: 'catalog.list' }];
+    if (can('internal_pricing', 'read')) pre.push({ action: 'bonus.status', payload: {} }, { action: 'orders.list', payload: {} });
+    if (can('rules', 'read')) pre.push({ action: 'entity.list', payload: { type: 'announcements', filters: { state: 'ACTIVE' }, page: 1, page_size: 20 } });
+    await apiBatch(pre);
+  }
   let d;
   try { d = await api('dashboard.summary'); } catch (e) { mount(el, errorState(e, () => render(el, { state, can }))); return; }
   const cards = [];
@@ -97,6 +105,13 @@ export async function render(el, { state, can }) {
   if (d.users) cards.push(kpi('啟用帳號', String(d.users.active), null, '#/users', 'users'));
   if (d.audit_24h) cards.push(kpi('24 小時拒絕／失敗', `${d.audit_24h.denied} / ${d.audit_24h.failed}`, '登入拒絕、權限拒絕、操作失敗', '#/audit', 'alert', (d.audit_24h.denied + d.audit_24h.failed) ? 'warn' : null));
   if (d.pending_operations !== undefined) cards.push(kpi('待處理操作', String(d.pending_operations), '中斷或需人工確認的寫入', '#/backup', 'refresh', d.pending_operations ? 'loss' : null));
+  if (d.schema && d.schema.current === false) {
+    const up = h('button', { class: 'btn primary sm', type: 'button', onclick: () => busy(up, async () => {
+      try { const r = await api('system.migrate', { reason: '首頁提示：資料庫結構升級到目前版本' }, newKey('migrate')); toast('資料庫已升級（變更 ' + r.changes.length + ' 項）', 'ok'); render(el, { state, can }); }
+      catch (e) { if (e.code !== 'REAUTH_REQUIRED') toast(e.message, 'bad'); }
+    }) }, h('span', { class: 'lbl' }, '立即升級資料庫'));
+    cards.unshift(h('div', { class: 'notice warn', role: 'alert' }, h('div', null, '資料庫結構還沒升級到這個版本。系統已自動補上缺少的工作表與欄位，功能可以正常使用；仍建議執行一次升級，讓版本紀錄一致（升級前會自動建立救援快照，不會刪除或改動既有資料）。'), h('div', { style: 'margin-top:8px' }, up)));
+  }
   if (d.maintenance) cards.unshift(h('div', { class: 'notice warn', role: 'alert' }, '系統維護模式中：暫停寫入、通知與排程'));
 
   let today = null;
