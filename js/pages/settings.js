@@ -6,6 +6,7 @@ import { api } from '../api.js';
 
 export const title = '系統設定';
 export const perm = ['system', 'manage'];
+const DEDICATED = /^(insurance\.|service\.warranty|crm\.|leads\.|privacy\.|line\.|quota\.|audit\.archive|ocr\.)/;
 
 const LABELS = {
   'security.session_ttl_minutes': ['登入有效時間（分鐘）', 'number'],
@@ -33,8 +34,10 @@ export async function render(el, ctx) {
   mount(el,
     h('div', { class: 'page-head' }, h('h2', null, '系統設定')),
     h('div', { class: 'notice' }, '公司實際的價格、折扣、台數獎金與結算規則不在此處，也不寫死於程式；將於對應模組以版本化規則由授權前端設定。'),
-    h('div', { class: 'list', style: 'margin-top:12px' }, list.map((s) => {
-      const [label, type] = LABELS[s.key] || [s.key, 'text'];
+    h('div', { class: 'row', style: 'margin-top:12px' }, h('a', { class: 'btn', href: '#/settings-crm' }, '客戶與商機規則'), h('span', { class: 'meta' }, '保險提醒、客戶分級、商機評分、個資保存期限在這裡以圖形化方式設定。')),
+    h('div', { class: 'list', style: 'margin-top:12px' }, list.filter((s) => !DEDICATED.test(s.key)).map((s) => {
+      const [label, type] = LABELS[s.key] || [s.key, (s.value !== null && typeof s.value === 'object') ? 'readonly' : 'text'];
+      if (type === 'readonly') return h('div', { class: 'list-item' }, h('div', { class: 'grow field' }, h('label', null, label), h('div', { class: 'meta' }, '結構化設定，請在對應的功能頁面修改（目前版本 ' + s.version + '）。')));
       let input;
       if (type === 'number') input = h('input', { type: 'number', inputmode: 'numeric', min: '0', value: s.value ?? '' });
       else if (type === 'bool') input = h('select', null, h('option', { value: 'true', selected: s.value === true || null }, '是'), h('option', { value: 'false', selected: s.value === false || null }, '否'));

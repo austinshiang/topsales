@@ -1,0 +1,499 @@
+{
+ "format": "sales-os-catalog/v1",
+ "dataset_name": "LEXUS 台灣在售車型與建議售價",
+ "brand": "LEXUS",
+ "as_of": "2026-12-04",
+ "currency": "TWD",
+ "disclaimer": "依公開媒體報導整理之建議售價（新台幣、元）。正式價格、編成與可售狀態以和泰汽車公告及經銷內部價目表為準；匯入後請逐一核對。未含內部結算價、折讓、獎金等公司資料。 色票為示意色（依公開報導的車色名稱），實際顏色以原廠為準；未列出顏色的車系可在車型頁自行新增。",
+ "not_included": "LX、GX、TX 等車系未查到台灣在售資料，未列入。",
+ "models": [
+  {
+   "series": "LBX",
+   "name": "LBX",
+   "category": "休旅",
+   "sort_order": 1,
+   "model_year": 2027,
+   "source": {
+    "title": "8891：27年式 Lexus LBX 售價調整",
+    "url": "https://c.8891.com.tw/news/lexus/lbx/22869",
+    "published": "2026-11-16",
+    "confidence": "dealer_report"
+   },
+   "note": "27年式售價為經銷端資訊，請以和泰正式公告確認",
+   "variants": [
+    {
+     "name": "LBX Active",
+     "powertrain": "油電",
+     "msrp": 1279000
+    },
+    {
+     "name": "LBX Active+",
+     "powertrain": "油電",
+     "msrp": 1310000
+    },
+    {
+     "name": "LBX Cool",
+     "powertrain": "油電",
+     "msrp": 1420000
+    },
+    {
+     "name": "LBX Relax",
+     "powertrain": "油電",
+     "msrp": 1445000
+    },
+    {
+     "name": "LBX Relax+",
+     "powertrain": "油電",
+     "msrp": 1690000
+    }
+   ],
+   "body_type": "SUV"
+  },
+  {
+   "series": "UX",
+   "name": "UX",
+   "category": "休旅",
+   "sort_order": 2,
+   "model_year": 2026,
+   "source": {
+    "title": "TVBS 車勢網：新年式 UX 300h 維持原價",
+    "url": "https://cars.tvbs.com.tw/car-news/309012",
+    "published": "2026-03-04",
+    "confidence": "media"
+   },
+   "note": null,
+   "variants": [
+    {
+     "name": "UX 300h 豪華版",
+     "powertrain": "油電",
+     "msrp": 1499000
+    },
+    {
+     "name": "UX 300h F Sport Design",
+     "powertrain": "油電",
+     "msrp": 1719000
+    }
+   ],
+   "body_type": "SUV"
+  },
+  {
+   "series": "NX",
+   "name": "NX",
+   "category": "休旅",
+   "sort_order": 3,
+   "model_year": 2026,
+   "source": {
+    "title": "8891：26年式 Lexus NX 國內上市",
+    "url": "https://c.8891.com.tw/news/lexus/nx/20543",
+    "published": "2025-08-12",
+    "confidence": "media"
+   },
+   "note": "小改款 NX 已於日本上市，台灣導入時程與編成未公布；現行為 2026 年式",
+   "variants": [
+    {
+     "name": "NX 200 菁英版",
+     "powertrain": "汽油",
+     "msrp": 1710000
+    },
+    {
+     "name": "NX 200 豪華版",
+     "powertrain": "汽油",
+     "msrp": 1810000
+    },
+    {
+     "name": "NX 350h 豪華版",
+     "powertrain": "油電",
+     "msrp": 2075000
+    },
+    {
+     "name": "NX 350h 頂級版",
+     "powertrain": "油電",
+     "msrp": 2275000
+    },
+    {
+     "name": "NX 350 Overtrail版",
+     "powertrain": "汽油渦輪",
+     "msrp": 2340000
+    },
+    {
+     "name": "NX 450h+ 豪華版",
+     "powertrain": "插電油電",
+     "msrp": 2375000
+    },
+    {
+     "name": "NX 350h 旗艦版",
+     "powertrain": "油電",
+     "msrp": 2575000
+    },
+    {
+     "name": "NX 350 F Sport版",
+     "powertrain": "汽油渦輪",
+     "msrp": 2630000
+    },
+    {
+     "name": "NX 450h+ F Sport版",
+     "powertrain": "插電油電",
+     "msrp": 2845000
+    }
+   ],
+   "body_type": "SUV",
+   "colors": [
+    {
+     "name": "LFA白",
+     "hex": "#F1F1EE"
+    },
+    {
+     "name": "燦艷紅",
+     "hex": "#A11D25"
+    }
+   ]
+  },
+  {
+   "series": "RX",
+   "name": "RX",
+   "category": "休旅",
+   "sort_order": 4,
+   "model_year": 2027,
+   "source": {
+    "title": "8891：27年式 Lexus RX 部分車型漲4.5萬",
+    "url": "https://c.8891.com.tw/news/lexus/rx/22711",
+    "published": "2026-10-16",
+    "confidence": "media"
+   },
+   "note": null,
+   "variants": [
+    {
+     "name": "RX 350 豪華版",
+     "powertrain": "汽油渦輪",
+     "msrp": 2460000
+    },
+    {
+     "name": "RX 350 頂級版",
+     "powertrain": "汽油渦輪",
+     "msrp": 2680000
+    },
+    {
+     "name": "RX 350 旗艦版",
+     "powertrain": "汽油渦輪",
+     "msrp": 2950000
+    },
+    {
+     "name": "RX 350 F Sport版",
+     "powertrain": "汽油渦輪",
+     "msrp": 2950000
+    },
+    {
+     "name": "RX 350h 豪華版",
+     "powertrain": "油電",
+     "msrp": 2560000
+    },
+    {
+     "name": "RX 350h 頂級版",
+     "powertrain": "油電",
+     "msrp": 2780000
+    },
+    {
+     "name": "RX 350h 旗艦版",
+     "powertrain": "油電",
+     "msrp": 3095000
+    },
+    {
+     "name": "RX 450h+ 豪華版",
+     "powertrain": "插電油電",
+     "msrp": 3150000
+    },
+    {
+     "name": "RX 450h+ 旗艦版",
+     "powertrain": "插電油電",
+     "msrp": 3595000
+    },
+    {
+     "name": "RX 500h F Sport Performance",
+     "powertrain": "渦輪油電",
+     "msrp": 3610000
+    }
+   ],
+   "body_type": "SUV"
+  },
+  {
+   "series": "RZ",
+   "name": "RZ",
+   "category": "純電休旅",
+   "sort_order": 5,
+   "model_year": 2026,
+   "source": {
+    "title": "TVBS 車勢網：改款 Lexus RZ 215萬起上市",
+    "url": "https://cars.tvbs.com.tw/car-news/293547",
+    "published": "2025-12-10",
+    "confidence": "media"
+   },
+   "note": null,
+   "variants": [
+    {
+     "name": "RZ 500e 豪華",
+     "powertrain": "純電",
+     "msrp": 2150000
+    },
+    {
+     "name": "RZ 500e 旗艦",
+     "powertrain": "純電",
+     "msrp": 2350000
+    },
+    {
+     "name": "RZ 550e F Sport",
+     "powertrain": "純電",
+     "msrp": 2550000
+    }
+   ],
+   "body_type": "SUV"
+  },
+  {
+   "series": "ES",
+   "name": "ES",
+   "category": "轎車",
+   "sort_order": 6,
+   "model_year": 2027,
+   "source": {
+    "title": "8891：27年式 Lexus ES 編成售價不變",
+    "url": "https://c.8891.com.tw/news/lexus/es/22812",
+    "published": "2026",
+    "confidence": "media"
+   },
+   "note": null,
+   "variants": [
+    {
+     "name": "ES 300h 豪華版",
+     "powertrain": "油電",
+     "msrp": 1770000
+    },
+    {
+     "name": "ES 300h 頂級版",
+     "powertrain": "油電",
+     "msrp": 1970000
+    },
+    {
+     "name": "ES 500e 頂級版",
+     "powertrain": "純電",
+     "msrp": 2050000
+    },
+    {
+     "name": "ES 500e 旗艦版",
+     "powertrain": "純電",
+     "msrp": 2500000
+    }
+   ],
+   "body_type": "SEDAN",
+   "colors": [
+    {
+     "name": "星熠黑",
+     "hex": "#1B1B1D"
+    },
+    {
+     "name": "星耀灰",
+     "hex": "#5A5D62"
+    },
+    {
+     "name": "星塵銀",
+     "hex": "#B9BCBF"
+    },
+    {
+     "name": "極光鈦",
+     "hex": "#8E8A80"
+    },
+    {
+     "name": "LFA白",
+     "hex": "#F1F1EE"
+    },
+    {
+     "name": "蒼映藍",
+     "hex": "#3B5872"
+    },
+    {
+     "name": "光焰銅",
+     "hex": "#8C5A3C"
+    }
+   ]
+  },
+  {
+   "series": "IS",
+   "name": "IS",
+   "category": "轎車",
+   "sort_order": 7,
+   "model_year": 2027,
+   "source": {
+    "title": "8891：27年式 Lexus IS 編成售價不變",
+    "url": "https://c.8891.com.tw/news/lexus/is/22821",
+    "published": "2026",
+    "confidence": "media"
+   },
+   "note": null,
+   "variants": [
+    {
+     "name": "IS 300h 豪華版",
+     "powertrain": "油電",
+     "msrp": 1890000
+    },
+    {
+     "name": "IS 300h 旗艦版",
+     "powertrain": "油電",
+     "msrp": 1990000
+    },
+    {
+     "name": "IS 300h F Sport",
+     "powertrain": "油電",
+     "msrp": 2140000
+    }
+   ],
+   "body_type": "SEDAN",
+   "colors": [
+    {
+     "name": "LFA白",
+     "hex": "#F1F1EE"
+    },
+    {
+     "name": "星塵銀",
+     "hex": "#B9BCBF"
+    },
+    {
+     "name": "星耀灰",
+     "hex": "#5A5D62"
+    },
+    {
+     "name": "星熠黑",
+     "hex": "#1B1B1D"
+    },
+    {
+     "name": "燦艷紅",
+     "hex": "#A11D25"
+    },
+    {
+     "name": "雲墨灰",
+     "hex": "#4A4D52"
+    },
+    {
+     "name": "銀曜灰",
+     "hex": "#8F9297"
+    },
+    {
+     "name": "極焰藍",
+     "hex": "#2C5AA0"
+    }
+   ]
+  },
+  {
+   "series": "LS",
+   "name": "LS",
+   "category": "轎車",
+   "sort_order": 8,
+   "model_year": 2027,
+   "source": {
+    "title": "8891：國內官網 27年式 LS 上架",
+    "url": "https://c.8891.com.tw/news/lexus/ls/22525",
+    "published": "2026-09-11",
+    "confidence": "unpriced"
+   },
+   "note": "27年式售價未查到公開資料，請以和泰價目表補上（售價欄維持「未設定」）",
+   "variants": [
+    {
+     "name": "LS 500h 頂級版",
+     "powertrain": "油電",
+     "msrp": null
+    },
+    {
+     "name": "LS 500h F Sport版",
+     "powertrain": "油電",
+     "msrp": null
+    },
+    {
+     "name": "LS 500h 旗艦版",
+     "powertrain": "油電",
+     "msrp": null
+    },
+    {
+     "name": "LS 500h 旗艦版+Kiriko飾板",
+     "powertrain": "油電",
+     "msrp": null
+    }
+   ],
+   "body_type": "SEDAN"
+  },
+  {
+   "series": "LM",
+   "name": "LM",
+   "category": "MPV",
+   "sort_order": 9,
+   "model_year": 2026,
+   "source": {
+    "title": "TVBS 車勢網：新年式 Lexus LM 4人座小漲",
+    "url": "https://cars.tvbs.com.tw/car-news/271611",
+    "published": "2025",
+    "confidence": "media"
+   },
+   "note": null,
+   "variants": [
+    {
+     "name": "LM 350h 7人座",
+     "powertrain": "油電",
+     "msrp": 4290000,
+     "seats": 7
+    },
+    {
+     "name": "LM 350h 4人座",
+     "powertrain": "油電",
+     "msrp": 5660000,
+     "seats": 4
+    },
+    {
+     "name": "LM 500h 6人座",
+     "powertrain": "渦輪油電",
+     "msrp": 4590000,
+     "seats": 6
+    },
+    {
+     "name": "LM 500h 4人座",
+     "powertrain": "渦輪油電",
+     "msrp": 5960000,
+     "seats": 4
+    }
+   ],
+   "body_type": "MPV"
+  },
+  {
+   "series": "LC",
+   "name": "LC",
+   "category": "跑車",
+   "sort_order": 10,
+   "model_year": 2026,
+   "source": {
+    "title": "TVBS 車勢網：LC 500 Final Edition 限量登台",
+    "url": "https://cars.tvbs.com.tw/car-news/308180",
+    "published": "2026-02-24",
+    "confidence": "media"
+   },
+   "note": "全球限量最終版，台灣配額依原廠規劃",
+   "variants": [
+    {
+     "name": "LC 500 Final Edition",
+     "powertrain": "汽油",
+     "msrp": 6520000
+    },
+    {
+     "name": "LC 500 Convertible Final Edition",
+     "powertrain": "汽油",
+     "msrp": 7040000
+    }
+   ],
+   "body_type": "COUPE",
+   "colors": [
+    {
+     "name": "朧銀灰",
+     "hex": "#9A9A96"
+    },
+    {
+     "name": "銀曜灰",
+     "hex": "#8F9297"
+    }
+   ]
+  }
+ ]
+}

@@ -36,7 +36,11 @@ async function once(action, payload, key) {
   let out;
   try { out = await res.json(); } catch (e) { throw new ApiError('DEPENDENCY_FAILURE', '伺服器回應格式不正確，請確認 API_URL 是否為 /exec 結尾的網址'); }
   if (res.status === 429) throw new ApiError('QUOTA_EXCEEDED', '操作過於頻繁，請稍候再試');
-  if (!out.ok) { const err = out.error || {}; throw new ApiError(err.code || 'INTERNAL', err.message || '發生錯誤', err.details); }
+  if (!out.ok) {
+    const err = out.error || {};
+    if (err.code === 'VALIDATION_ERROR' && err.message === '未知的操作') throw new ApiError('VERSION_MISMATCH', '後端版本較舊，尚不支援這個功能：請到 Apps Script 換上新版 SalesOS.gs 並部署新版本');
+    throw new ApiError(err.code || 'INTERNAL', err.message || '發生錯誤', err.details);
+  }
   return out.data;
 }
 

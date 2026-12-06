@@ -97,11 +97,12 @@ export function toast(msg, kind) {
   const host = document.getElementById('toasts');
   const t = h('div', { class: 'toast ' + (kind || ''), role: kind === 'bad' ? 'alert' : 'status' }, msg);
   host.appendChild(t);
+  while (host.children.length > 2) host.firstChild.remove();   // 最多同時顯示 2 則，避免遮住畫面
   setTimeout(() => t.remove(), kind === 'bad' ? 6000 : 3500);
 }
 
 // ───── Dialog：手機為底部 sheet，電腦為置中 dialog／右側 drawer（CSS 決定）─────
-export function dialog({ title, body, actions, drawer, onClose }) {
+export function dialog({ title, body, actions, drawer, onClose, beforeClose }) {
   const prevFocus = document.activeElement;
   const titleId = 'dlg-' + Math.random().toString(36).slice(2);
   const box = h('div', { class: 'dialog' + (drawer ? ' drawer' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
@@ -112,6 +113,15 @@ export function dialog({ title, body, actions, drawer, onClose }) {
   const overlay = h('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) close(); } }, box);
   function onKey(e) { if (e.key === 'Escape') close(); }
   function close() {
+    // 有未儲存的內容時，由 beforeClose 決定是否放行（回傳 false 或 Promise<false> 就留在原處）
+    if (beforeClose) {
+      const r = beforeClose();
+      if (r === false) return;
+      if (r && typeof r.then === 'function') { r.then((ok) => { if (ok) doClose(); }); return; }
+    }
+    doClose();
+  }
+  function doClose() {
     document.removeEventListener('keydown', onKey);
     overlay.remove();
     if (prevFocus && prevFocus.focus) prevFocus.focus();
@@ -122,6 +132,16 @@ export function dialog({ title, body, actions, drawer, onClose }) {
   const first = box.querySelector('input, select, textarea, button:not([aria-label="關閉"])');
   (first || box).focus();
   return { close, box };
+}
+
+/** 未儲存離開提醒：關閉表單前若有未儲存內容就先確認；分頁關閉／重新整理時也由瀏覽器提醒 */
+export function guardDirty(isDirty) {
+  const handler = (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } };
+  window.addEventListener('beforeunload', handler);
+  return {
+    beforeClose: () => (isDirty() ? confirmDanger({ title: '放棄未儲存的內容？', impact: '你填寫的內容還沒有儲存，關閉後會遺失。', confirmText: '放棄並關閉', danger: true }).then((r) => !!r.ok) : true),
+    release: () => window.removeEventListener('beforeunload', handler)
+  };
 }
 
 /** 危險操作確認：清楚列出影響範圍，需要時要求原因 */
