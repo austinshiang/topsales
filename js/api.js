@@ -19,8 +19,12 @@ function clientSource() {
   return window.matchMedia('(max-width: 767px)').matches ? 'WEB_MOBILE' : 'WEB_DESKTOP';
 }
 
+let lastTiming = null;
+export function getTiming() { return lastTiming; }
+
 async function once(action, payload, key) {
   const token = Session.token();
+  const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const body = { action, payload: payload || {}, idempotency_key: key || undefined, client: { source: clientSource(), display_mode: displayMode || undefined } };
   let res;
   try {
@@ -35,6 +39,7 @@ async function once(action, payload, key) {
   } catch (e) { throw new ApiError('NETWORK', '網路連線中斷，資料尚未儲存。請確認網路後重試。'); }
   let out;
   try { out = await res.json(); } catch (e) { throw new ApiError('DEPENDENCY_FAILURE', '伺服器回應格式不正確，請確認 API_URL 是否為 /exec 結尾的網址'); }
+  if (action !== 'system.health') lastTiming = { action, total: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0), server: typeof out.server_ms === 'number' ? out.server_ms : null, at: Date.now() };
   if (res.status === 429) throw new ApiError('QUOTA_EXCEEDED', '操作過於頻繁，請稍候再試');
   if (!out.ok) {
     const err = out.error || {};
@@ -53,7 +58,11 @@ export function onReauthRequired(fn) { listeners.reauth.push(fn); }
 //  1. 讀取結果快取 TTL 秒；任何寫入（帶 idempotency key）或非讀取操作成功／失敗後，整份快取立即作廢，不會看到舊資料。
 //  2. 同一瞬間（約 15ms 內）發出的多個讀取，合併為一次 system.batch；後端不支援（舊版）時自動退回逐一呼叫。
 //  3. 快取不含個資以外的內容：只存在這個分頁的記憶體，登出或換帳號即清除，不寫入 localStorage。
+//  4. 先顯示再更新（stale-while-revalidate）：超過 30 秒但未滿 10 分鐘的資料，先立刻回傳舊資料，同時在背景重新讀取；
+//     資料真的有變時通知畫面（app.js 會在你沒有在輸入時自動重畫目前頁面）。寫入一律使整份快取作廢，所以自己的修改不會看到舊資料。
+//  5. 學習常用頁面：記下每個頁面第一次載入時用到的「讀取請求」（只記請求內容，不記資料），之後登入或閒置時在背景預先載入。
 const CACHE_TTL_MS = 30000;
+const STALE_MAX_MS = 10 * 60000;
 const READS = new Set(('entity.list entity.get search.query calendar.agenda documents.list stock.overview stock.movements stock.replenish stock.locations stock.insights ' +
   'bundles.list gifts.list gifts.get po.list po.get payables.list statements.list statements.get budget.list budget.get budget.commitments advances.list advances.get expenses.list ' +
   'obligations.list cashflow.forecast recon.list recon.get closing.status reports.catalog reports.run targets.list dashboard.business dashboard.summary finance.summary ' +
@@ -71,7 +80,48 @@ let timer = null;
 export function clearApiCache() { cache.clear(); }
 function cacheKey(action, payload) { return action + '|' + JSON.stringify(payload || {}); }
 const copy = (v) => (v === undefined || v === null ? v : (typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v))));
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cache.clear(); });
+const staleListeners = [];
+export function onStaleUpdate(fn) { staleListeners.push(fn); }
+/** 這個讀取目前是否有新鮮（30 秒內）的快取 */
+export function isFresh(action, payload) { const h = cache.get(cacheKey(action, payload)); return !!(h && !h.promise && Date.now() - h.at < CACHE_TTL_MS); }
+export function cacheStats() { return { entries: cache.size }; }
+
+// ───── 學習常用頁面的讀取請求（只存請求內容，不存資料；含搜尋字詞、姓名、電話的請求不記） ─────
+const LEARN_KEY = 'sos.prefetch.v1';
+let learned = null, learnTimer = null, prefetching = false;
+const SENSITIVE = /"(q|query|search|keyword|phone|name|email|note|reason|id_number|id_token)"\s*:/i;
+function loadLearned() {
+  if (learned) return learned;
+  try { learned = JSON.parse(localStorage.getItem(LEARN_KEY) || '{}') || {}; } catch (e) { learned = {}; }
+  return learned;
+}
+export function learnedRoutes() { return loadLearned(); }
+export function clearLearned() { learned = {}; try { localStorage.removeItem(LEARN_KEY); } catch (e) { /* ignore */ } }
+export function setPrefetching(v) { prefetching = !!v; }
+/** 頁面識別：路徑＋少數安全的分頁參數（type、tab…）；帶有 ID 或其他參數的頁面回傳 null */
+export function routeKeyOf(hash) {
+  const [path, qs] = String(hash || '').replace(/^#/, '').split('?');
+  if (!/^\/[a-z0-9-]+$/.test(path) || path === '/login') return null;
+  const ok = [];
+  for (const [k, v] of new URLSearchParams(qs || '')) {
+    if (!/^(type|tab|status|view|kind|mode)$/.test(k) || !/^[A-Za-z0-9_-]{1,30}$/.test(v)) return null;
+    ok.push(k + '=' + v);
+  }
+  return path + (ok.length ? '?' + ok.sort().join('&') : '');
+}
+function learn(action, payload) {
+  if (prefetching || typeof location === 'undefined') return;
+  const path = routeKeyOf(location.hash);
+  if (!path) return;                                                    // 只記沒有個別 ID 的頁面（不記某一位客戶、某一張單的頁面）
+  const json = JSON.stringify(payload || {});
+  if (json.length > 300 || SENSITIVE.test(json)) return;
+  const L = loadLearned();
+  const e = L[path] || (L[path] = { t: 0, reqs: [] });
+  e.t = Date.now();
+  if (!e.reqs.some((r) => r[0] === action && JSON.stringify(r[1] || {}) === json)) { e.reqs.push([action, payload || {}]); if (e.reqs.length > 8) e.reqs.shift(); }
+  clearTimeout(learnTimer);
+  learnTimer = setTimeout(() => { try { localStorage.setItem(LEARN_KEY, JSON.stringify(L)); } catch (e2) { /* 空間不足時略過 */ } }, 2000);
+}
 
 async function flushQueue() {
   timer = null;
@@ -116,7 +166,7 @@ async function rawApi(action, payload, key, opts) {
       return await once(action, payload, key);
     } catch (e) {
       if (!(opts && opts.silent)) {
-        if (e.code === 'AUTH_REQUIRED') { listeners.auth.forEach((f) => f(e)); throw e; }
+        if (e.code === 'AUTH_REQUIRED') { cache.clear(); listeners.auth.forEach((f) => f(e)); throw e; }
         if (e.code === 'REAUTH_REQUIRED') { listeners.reauth.forEach((f) => f(e)); throw e; }
       }
       const retryable = e.code === 'NETWORK' || e.code === 'DEPENDENCY_FAILURE' || (e.code === 'CONFLICT' && e.details && e.details.retryable);
@@ -127,6 +177,16 @@ async function rawApi(action, payload, key, opts) {
   }
 }
 
+function revalidate(k, action, payload, old) {
+  if (old.refreshing) return;
+  old.refreshing = true;
+  queued(action, payload).then((value) => {
+    if (cache.get(k) !== old) return;                 // 期間內有寫入使快取作廢：頁面已經自己重新讀取
+    cache.set(k, { at: Date.now(), value });
+    if (JSON.stringify(value) !== JSON.stringify(old.value)) staleListeners.forEach((f) => { try { f(action); } catch (e) { /* ignore */ } });
+  }, () => { old.refreshing = false; });
+}
+
 export async function api(action, payload, key, opts) {
   const cacheable = READS.has(action) && !key && !(opts && (opts.fresh || opts.silent));
   if (!cacheable) {
@@ -135,9 +195,15 @@ export async function api(action, payload, key, opts) {
     try { return await rawApi(action, payload, key, opts); }
     finally { if (key || (action.indexOf('auth.') === 0 && action !== 'auth.me')) cache.clear(); }
   }
+  learn(action, payload);
   const k = cacheKey(action, payload);
   const hit = cache.get(k);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return copy(hit.promise ? await hit.promise : hit.value);
+  if (hit) {
+    if (hit.promise) return copy(await hit.promise);
+    const age = Date.now() - hit.at;
+    if (age < CACHE_TTL_MS) return copy(hit.value);
+    if (age < STALE_MAX_MS) { revalidate(k, action, payload, hit); return copy(hit.value); }
+  }
   const promise = queued(action, payload);
   const entry = { at: Date.now(), promise };
   cache.set(k, entry);

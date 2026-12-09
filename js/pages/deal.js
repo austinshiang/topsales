@@ -73,7 +73,7 @@ function moneyInput(id, placeholder) {
 /** 價格尺：成交價相對於底價、損益兩平、目標價、結算價的位置 */
 function priceRuler(r, deal, msrp) {
   const marks = [
-    ['公司底價', r.minimum_price, 'floor'], ['損益兩平', r.breakeven_price, 'even'], ['目標利潤價', r.target_price, 'target'],
+    ['公司底價', r.minimum_price, 'floor'], ['損益兩平', r.breakeven_price, 'even'],
     ['結算金額', r.settlement, 'settle'], ['建議售價', msrp, 'msrp']].filter(([, v]) => v !== null && v !== undefined);
   if (!marks.length && deal === null) return null;
   const vals = marks.map((m) => m[1]).concat(deal !== null ? [deal] : []);
@@ -89,39 +89,12 @@ function priceRuler(r, deal, msrp) {
   return h('div', { class: 'ruler' }, track, legend);
 }
 
-function ruleDialog(cur, reload) {
-  const r = cur.rule || {};
-  const loss = h('input', { id: 'sr-loss', type: 'number', min: '0', max: '100', step: '1', value: r.loss_ratio !== undefined ? Math.round(r.loss_ratio * 100) : '' });
-  const gain = h('input', { id: 'sr-gain', type: 'number', min: '0', max: '100', step: '1', value: r.gain_ratio !== undefined ? Math.round(r.gain_ratio * 100) : '' });
-  const lossCap = h('input', { id: 'sr-lcap', type: 'number', min: '0', step: '1000', value: r.loss_cap ?? '', placeholder: '不限可留空' });
-  const gainCap = h('input', { id: 'sr-gcap', type: 'number', min: '0', step: '1000', value: r.gain_cap ?? '', placeholder: '不限可留空' });
-  const basis = h('input', { id: 'sr-basis', maxlength: '200', value: r.basis || '', placeholder: '例如：公司 2026/12 結算辦法第 3 條' });
-  const err = h('div', { class: 'err', role: 'alert' });
-  const key = newKey('srule');
-  const save = h('button', { class: 'btn primary', onclick: () => busy(save, async () => {
-    err.textContent = '';
-    if (loss.value === '' || gain.value === '') { err.textContent = '請填寫兩個比例（不確定可先填 0 並註明）'; return; }
-    try {
-      await api('deal.setRule', { rule: { loss_ratio: Number(loss.value) / 100, gain_ratio: Number(gain.value) / 100, loss_cap: lossCap.value === '' ? null : Number(lossCap.value), gain_cap: gainCap.value === '' ? null : Number(gainCap.value), basis: basis.value.trim() } }, key);
-      toast('已儲存結算差額規則', 'ok'); d.close(); reload();
-    } catch (e) { err.textContent = e.message; }
-  }) }, h('span', { class: 'lbl' }, '儲存規則'));
-  const d = dialog({ title: '結算差額分攤規則', drawer: true, body: h('div', { class: 'stack' },
-    h('p', { class: 'meta' }, '差額 D＝公司結算金額 − 成交價 − 未含在結算價內的補助。請依公司實際結算辦法填寫；系統不預設任何公司制度。'),
-    h('div', { class: 'field' }, h('label', { for: 'sr-loss', class: 'req' }, '成交價低於結算價時，你要負擔差額的比例（%）'), loss, h('div', { class: 'hint' }, '全額由業務負擔填 100；公司全吸收填 0')),
-    h('div', { class: 'field' }, h('label', { for: 'sr-lcap' }, '負擔上限（元）'), lossCap),
-    h('div', { class: 'field' }, h('label', { for: 'sr-gain', class: 'req' }, '成交價高於結算價時，你能分得的比例（%）'), gain, h('div', { class: 'hint' }, '公司不分差價給業務填 0')),
-    h('div', { class: 'field' }, h('label', { for: 'sr-gcap' }, '分得上限（元）'), gainCap),
-    h('div', { class: 'field' }, h('label', { for: 'sr-basis', class: 'req' }, '規則依據'), basis), err),
-    actions: [h('button', { class: 'btn ghost', onclick: () => d.close() }, '取消'), save] });
-}
-
 export async function render(el, ctx) {
   const st = { variant_id: ctx.query.get('variant') || null, color: null, variant: null, promotion_ids: null, last: null };
   const deal = moneyInput('d-price', '客戶車款成交價');
   const extras = {
     bonus_special: moneyInput('d-bs', '特殊獎金'), gifts_cost: moneyInput('d-gift', '免費贈品成本'), personal_subsidy: moneyInput('d-sub', '個人補貼'),
-    rebates: moneyInput('d-reb', '返佣'), other_cost: moneyInput('d-oth', '其他支出'), target_profit: moneyInput('d-tp', '想賺多少')
+    rebates: moneyInput('d-reb', '返佣'), other_cost: moneyInput('d-oth', '其他支出')
   };
   const accSale = moneyInput('d-as', '配件實售'), accCost = moneyInput('d-ac', '配件成本');
   const result = h('div', { class: 'deal-result', 'aria-live': 'polite' }, h('p', { class: 'meta' }, '先點選車型與版本，再輸入成交價'));
@@ -168,15 +141,15 @@ export async function render(el, ctx) {
       res.missing.length ? h('div', { class: 'notice warn' }, h('strong', null, '未設定：'), res.missing.join('、'), '。缺少的項目不會當作 0 計算。') : null,
       priceRuler(res, p.deal_price, r.price.msrp),
       h('div', { class: 'dr-list' },
-        row('損益兩平成交價', res.breakeven_price), row('目標利潤價', res.target_price, p.target_profit !== undefined ? '淨利 ' + ntd(p.target_profit) : '輸入「想賺多少」'),
+        row('損益兩平成交價', res.breakeven_price, '淨利剛好為 0 的成交價'),
         row('公司核准底價', res.minimum_price), row('策略底價', res.strategic_floor, '兩平價與底價取高'),
-        row('差額 D', res.diff, '結算 − 成交 − 未含補助'), row('你負擔（＋）／分得（−）', res.signed_settlement),
+        row('差額 D', res.diff, '結算 − 成交 − 未含補助'), row('你負擔（＋）／多得（−）', res.signed_settlement, '全額計入個人損益'),
         row('個人收益', res.personal_income, '獎金＋配件毛利＋返佣＋業務優惠'), row('個人成本', res.personal_cost, '贈品＋交車＋補貼＋其他')),
       r.bonus_increments.length ? h('section', null, h('h3', null, '台數獎金增量'), r.bonus_increments.map((b) => h('div', { class: 'dr-row' },
         h('span', { class: 'grow' }, b.rule, b.is_test_data ? h('span', { class: 'badge warn', style: 'margin-left:6px' }, '測試資料') : null, h('div', { class: 'meta' }, `${b.units_before} → ${b.units_after} 台　${ntd(b.bonus_before)} → ${ntd(b.bonus_after)}`)),
         h('strong', { class: b.increment > 0 ? 'profit' : '' }, '+' + ntd(b.increment).replace('NT$ ', 'NT$ '))))) : h('p', { class: 'meta' }, '尚無啟用中的台數獎金規則，整月增量無法計算'),
       res.risks.length ? h('div', { class: 'notice' }, h('strong', null, '風險與尚未確認的條件'), h('ul', null, res.risks.map((x) => h('li', null, x)))) : null,
-      h('p', { class: 'meta' }, '價格版本 v' + (r.price.version || '—') + '　結算規則 v' + (r.rule_versions.settlement_rule_version || '—') + '。試算不代表發票或稅務作法；未核准的返佣與優惠不列入保證底價。'),
+      h('p', { class: 'meta' }, '價格版本 v' + (r.price.version || '—') + '。差額（成交價與公司結算金額）全額計入個人損益；試算不代表發票或稅務作法；未核准的返佣與優惠不列入保證底價。'),
       p.deal_price !== null ? h('button', { class: 'btn block', onclick: () => saveDialog(p) }, '保存方案') : null,
       ctx.can('customers', 'write') && p.deal_price !== null ? h('button', { class: 'btn primary block', onclick: () => openOrderForm({ variant_id: st.variant_id, variant: st.variant, color: st.color, deal_price: p.deal_price,
         promotion_ids: r.chosen_promotion_ids, extras: p, below_minimum: res.below_minimum }) }, '轉成新車訂單') : null);
@@ -203,15 +176,8 @@ export async function render(el, ctx) {
     run(); window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   const picker = carPicker({ variant_id: st.variant_id }, (s) => { const changed = s.variant_id !== st.variant_id; Object.assign(st, { variant_id: s.variant_id, color: s.color, variant: s.variant }); if (changed) st.promotion_ids = null; if (s.variant_id) run(); });
-  let rule = null;
-  try { rule = await api('deal.rule'); } catch (e) { /* 權限不足時由後端擋 */ }
-  const ruleLine = h('div', { class: 'notice' + (rule && rule.rule ? '' : ' warn') },
-    rule && rule.rule ? ['結算差額規則：低於結算價負擔 ', Math.round(rule.rule.loss_ratio * 100) + '%', rule.rule.loss_cap !== null ? '（上限 ' + ntd(rule.rule.loss_cap) + '）' : '', '；高於分得 ', Math.round(rule.rule.gain_ratio * 100) + '%', '。依據：', rule.rule.basis]
-      : '尚未設定結算差額分攤規則，成交試算會顯示「不可試算」。',
-    rule && rule.can_edit ? h('button', { class: 'btn ghost sm', style: 'margin-left:8px', onclick: () => ruleDialog(rule, () => render(el, ctx)) }, rule.rule ? '修改' : '設定規則') : null);
   mount(el,
     h('div', { class: 'page-head' }, h('h2', null, '成交試算')),
-    ruleLine,
     h('div', { class: 'deal-layout' },
       h('div', { class: 'stack' },
         h('section', null, h('h3', null, '車型'), picker),
@@ -219,7 +185,7 @@ export async function render(el, ctx) {
         h('section', null, h('h3', null, '優惠活動'), promoBox),
         h('details', { class: 'more-fields' }, h('summary', null, '獎金、配件、贈品與其他（可留空）'), h('div', { class: 'stack' },
           h('div', { class: 'field' }, h('label', { for: 'd-as' }, '配件實售／成本'), accSale.wrap, accCost.wrap),
-          Object.entries({ bonus_special: '特殊獎金', gifts_cost: '免費贈品成本', personal_subsidy: '個人補貼', rebates: '合格返佣', other_cost: '其他支出', target_profit: '目標利潤' })
+          Object.entries({ bonus_special: '特殊獎金', gifts_cost: '免費贈品成本', personal_subsidy: '個人補貼', rebates: '合格返佣', other_cost: '其他支出' })
             .map(([k, l]) => h('div', { class: 'field' }, h('label', { for: extras[k].el.id }, l), extras[k].wrap))))),
       h('div', { class: 'deal-side' }, result)),
     scen);

@@ -9,7 +9,8 @@ import { toCsv, toXlsx } from './export.js';
 import { parseCsv } from './csv.js';
 
 export const SHEET_NAME = '車型版本';
-export const HEADERS = ['車系', '車身類型', '類別', '年式', '版本名稱', '動力', '座位數', '建議售價(元)', '顏色', '備註'];
+export const HEADERS = ['車系', '車身類型', '類別', '年式', '版本名稱', '動力', '座位數', '建議售價(元)', '公司結算金額(元)', '公司底價(元)', '顏色', '備註'];
+const MONEY_COLS = [['建議售價(元)', 'msrp', '建議售價'], ['公司結算金額(元)', 'settlement', '公司結算金額'], ['公司底價(元)', 'minimum_price', '公司底價']];
 
 const BODY = { SUV: 'SUV', 休旅: 'SUV', 休旅車: 'SUV', SEDAN: 'SEDAN', 轎車: 'SEDAN', MPV: 'MPV', 商旅: 'MPV', COUPE: 'COUPE', 跑車: 'COUPE', 雙門: 'COUPE', HATCH: 'HATCH', 掀背: 'HATCH' };
 
@@ -17,10 +18,10 @@ const BODY = { SUV: 'SUV', 休旅: 'SUV', 休旅車: 'SUV', SEDAN: 'SEDAN', 轎�
 export function templateSheets(today) {
   const d = today || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const sample = [
-    ['範例SUV', 'SUV', '休旅', 2027, '範例SUV 標準版', '油電', 5, 1500000, '極光白:#F5F5F5、曜石黑:#1A1A1A、鈦銀:#B8BCC2', '範例資料，請刪除或改成實際車型'],
-    ['', '', '', '', '範例SUV 旗艦版', '油電', 5, 1800000, '', ''],
-    ['範例Sedan', 'SEDAN', '轎車', 2027, '範例Sedan 豪華版', '汽油渦輪', 5, 2100000, '深海藍、星燦灰', ''],
-    ['', '', '', '', '範例Sedan 頂級版', '汽油渦輪', 5, '', '', '售價尚未公布時，建議售價留白'],
+    ['範例SUV', 'SUV', '休旅', 2027, '範例SUV 標準版', '油電', 5, 1500000, 1320000, 1290000, '極光白:#F5F5F5、曜石黑:#1A1A1A、鈦銀:#B8BCC2', '範例資料，請刪除或改成實際車型'],
+    ['', '', '', '', '範例SUV 旗艦版', '油電', 5, 1800000, 1590000, '', '', ''],
+    ['範例Sedan', 'SEDAN', '轎車', 2027, '範例Sedan 豪華版', '汽油渦輪', 5, 2100000, '', '', '深海藍、星燦灰', ''],
+    ['', '', '', '', '範例Sedan 頂級版', '汽油渦輪', 5, '', '', '', '', '售價尚未公布時，建議售價留白'],
   ];
   const help = [
     ['車型資料匯入範本說明'],
@@ -35,9 +36,11 @@ export function templateSheets(today) {
     ['動力', '自由文字，例如：油電、汽油、純電、插電油電。可留白。'],
     ['座位數', '1～20 的整數。可留白。'],
     ['建議售價(元)', '新台幣整數，不要加逗號或「元」。尚未公布就留白；舊價格會保留為歷史，不會被覆蓋。'],
+    ['公司結算金額(元)', '選填，整數。公司給你的結算金額（內部資料）。空白＝不更動目前已設定的數字，不會被清空。需要「內部價格」權限才能匯入。'],
+    ['公司底價(元)', '選填，整數。公司核准的最低成交價（內部資料）。空白＝不更動。需要「內部價格」權限才能匯入。'],
     ['顏色', '用「、」或「;」分隔多個顏色；可在色名後加色碼，例如 極光白:#F5F5F5。色碼可省略。'],
     ['備註', '自由文字，只填在車系的第一列。'],
-    ['不可填', '內部結算價、折讓、獎金等公司資料不由匯入檔帶入，請在系統內另外設定。'],
+    ['其他內部價格', '折扣、基本獎金、交車成本等不由匯入檔帶入，請在「車型 → 內部價格」另外設定；匯入時會沿用目前已設定的數字。'],
     ['品牌與日期', '品牌與「資料整理日」不在表格裡，上傳後在畫面上填寫。']
   ];
   return [
@@ -211,16 +214,21 @@ export function rowsToDataset(rows, meta) {
     else if (get(r, '車身類型') || get(r, '年式') || get(r, '顏色') || get(r, '類別')) warnings.push(where + '車身類型、類別、年式、顏色只讀取車系第一列，這一列的內容已忽略');
     if (!vname) { errors.push(where + '缺少版本名稱'); return; }
     if (cur.variants.some((v) => v.name === vname)) { errors.push(where + '同一車系版本名稱重複：' + vname); return; }
-    const pRaw = get(r, '建議售價(元)').replace(/[,，\s]|^NT\$?|元$/gi, '');
-    let msrp = null;
-    if (pRaw !== '') {
-      msrp = Number(pRaw);
-      if (!Number.isInteger(msrp) || msrp < 0 || msrp > 1e9) { errors.push(where + '建議售價「' + get(r, '建議售價(元)') + '」須為整數（元），不要有小數或文字'); msrp = null; }
-    }
+    const money = {};
+    MONEY_COLS.forEach(([hdr, key, label]) => {
+      const raw = get(r, hdr).replace(/[,，\s]|^NT\$?|元$/gi, '');
+      money[key] = null;
+      if (raw === '') return;
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 0 || n > 1e9) errors.push(where + label + '「' + get(r, hdr) + '」須為整數（元），不要有小數或文字');
+      else money[key] = n;
+    });
     const sRaw = get(r, '座位數');
     let seats = null;
     if (sRaw !== '') { seats = Number(sRaw); if (!Number.isInteger(seats) || seats < 1 || seats > 20) { errors.push(where + '座位數「' + sRaw + '」須為 1～20 的整數'); seats = null; } }
-    const v = { name: vname, powertrain: get(r, '動力') || null, msrp };
+    const v = { name: vname, powertrain: get(r, '動力') || null, msrp: money.msrp };
+    if (money.settlement !== null) v.settlement = money.settlement;
+    if (money.minimum_price !== null) v.minimum_price = money.minimum_price;
     if (seats !== null) v.seats = seats;
     cur.variants.push(v);
   });

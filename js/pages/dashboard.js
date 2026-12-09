@@ -3,7 +3,7 @@
  * 全部是後端即時資料，沒有權限的區塊不顯示；預估與已確認分開標示。
  */
 import { h, mount, icon, loading, errorState, badgeForState, fmtDateTime, toast, busy, newKey } from '../ui.js';
-import { api, apiBatch } from '../api.js';
+import { api, apiBatch, getTiming } from '../api.js';
 import { catalogList, carVisual } from '../car-visual.js';
 
 export const title = '首頁';
@@ -191,5 +191,14 @@ export async function render(el, { state, can }) {
     annSec,
     h('div', { class: 'row', style: 'margin-top:24px' }, h('h3', { class: 'spacer' }, '期間'), rangeChips),
     bizBox,
-    h('p', { class: 'meta', style: 'margin-top:16px' }, '計算口徑：' + d.basis));
+    h('p', { class: 'meta', style: 'margin-top:16px' }, '計算口徑：' + d.basis),
+    timingLine());
+}
+
+/** 最近一次向後端請求的時間：總共多久、其中伺服器處理多久（差距大代表時間花在網路或 Google 的轉送，不是資料量） */
+function timingLine() {
+  const t = getTiming();
+  if (!t) return null;
+  const sec = (ms) => (ms / 1000).toFixed(1) + ' 秒';
+  return h('p', { class: 'meta' }, '最近一次載入：總共 ' + sec(t.total) + (t.server !== null ? '，其中伺服器處理 ' + sec(t.server) : '') + '。多數頁面在 30 秒內重複進入會直接顯示，並在背景更新。');
 }

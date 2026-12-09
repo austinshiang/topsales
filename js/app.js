@@ -3,7 +3,8 @@
  * 未實作的模組一律導向「未實作」說明頁，不顯示任何模擬資料。
  */
 import { h, mount, icon, toast, dialog, isMobile } from './ui.js';
-import { api, onAuthRequired, onReauthRequired, setDisplayMode } from './api.js';
+import { api, onAuthRequired, onReauthRequired, setDisplayMode, onStaleUpdate } from './api.js';
+import { startBackground } from './prefetch.js';
 import { Session, loadLiff, lineLogin, idToken, lineProfile, refreshLineLogin, takeReauthPending, mayAutoRelogin, inLineApp } from './auth.js';
 import { route, fallback, setGuard, setRenderer, start, go, render as rerender, query } from './router.js';
 import { CONFIG, isConfigured } from './config.js';
@@ -382,7 +383,20 @@ async function boot() {
     const typing = document.querySelector('.overlay, main .steps, main .car-picker, main form') || [...document.querySelectorAll('main input:not([type=search]), main textarea')].some((i) => i.value);
     if (!typing) rerender();
   });
+  // 先顯示舊資料、背景更新後資料真的有變：沒有在輸入、沒有開著視窗時自動重畫目前頁面（每次進頁面最多一次）
+  let lastInput = 0, autoRefreshed = 0;
+  ['input', 'keydown', 'pointerdown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true, capture: true }));
+  window.addEventListener('hashchange', () => { autoRefreshed = 0; });
+  onStaleUpdate(() => {
+    if (autoRefreshed >= 1 || document.hidden) return;
+    const a = document.activeElement;
+    const busyUi = document.querySelector('.overlay, .dialog, main .steps, main form') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) ||
+      [...document.querySelectorAll('main input:not([type=search]):not([type=hidden]), main textarea')].some((i) => i.value);
+    if (busyUi || Date.now() - lastInput < 1500) return;
+    autoRefreshed++; rerender();
+  });
   start();
+  startBackground();
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
